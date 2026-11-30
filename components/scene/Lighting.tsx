@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 
+import { useBooking } from "@/lib/store";
 import { sceneState } from "./sceneState";
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -21,6 +22,8 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
  */
 export function Lighting(): JSX.Element {
   const scene = useThree((state) => state.scene);
+  const aircraft = useBooking((state) => state.flight?.aircraft ?? "Boeing 737-800");
+  const cabinScale = aircraft === "Airbus A350-900" ? 1.65 : 1;
   const ambientRef = useRef<THREE.AmbientLight>(null);
   const hemiRef = useRef<THREE.HemisphereLight>(null);
   const keyRef = useRef<THREE.DirectionalLight>(null);
@@ -31,13 +34,13 @@ export function Lighting(): JSX.Element {
 
   const cabinLights = useMemo(
     () => [
-      { position: [-0.1, 2.3, -11] as const, intensity: 9 },
-      { position: [0.15, 2.3, -5.5] as const, intensity: 10 },
-      { position: [-0.15, 2.3, 0] as const, intensity: 10 },
-      { position: [0.1, 2.3, 5.5] as const, intensity: 9 },
-      { position: [0, 2.3, 10.5] as const, intensity: 8 },
+      { position: [-0.1, 2.3 * cabinScale, -11 * cabinScale] as const, intensity: 9 },
+      { position: [0.15, 2.3 * cabinScale, -5.5 * cabinScale] as const, intensity: 10 },
+      { position: [-0.15, 2.3 * cabinScale, 0] as const, intensity: 10 },
+      { position: [0.1, 2.3 * cabinScale, 5.5 * cabinScale] as const, intensity: 9 },
+      { position: [0, 2.3 * cabinScale, 10.5 * cabinScale] as const, intensity: 8 },
     ],
-    [],
+    [cabinScale],
   );
   const cabinLightRefs = useRef<(THREE.PointLight | null)[]>([]);
 
@@ -98,7 +101,7 @@ export function Lighting(): JSX.Element {
       {/* Cabin fill: lifts the aft-facing seat faces once you are inside */}
       <directionalLight ref={cabinFillRef} position={[2, 4, 22]} intensity={0} color="#ffe8c8" />
       {/* Warm cabin bounce, only on inside the tube */}
-      <pointLight ref={cabinRef} position={[0, 2.1, -2]} intensity={0} distance={26} decay={1.6} color="#ffd7a0" />
+      <pointLight ref={cabinRef} position={[0, 2.1 * cabinScale, -2 * cabinScale]} intensity={0} distance={26 * cabinScale} decay={1.6} color="#ffd7a0" />
 
       {/* Pools of warm cabin light along the ceiling */}
       {cabinLights.map((light, index) => (
@@ -109,7 +112,7 @@ export function Lighting(): JSX.Element {
           }}
           position={[light.position[0], light.position[1], light.position[2]]}
           intensity={0}
-          distance={9}
+          distance={9 * cabinScale}
           decay={1.8}
           color="#ffdfb4"
         />
@@ -152,7 +155,7 @@ export function Lighting(): JSX.Element {
       <ContactShadows
         position={[0, -0.08, 0]}
         opacity={0.5}
-        scale={72}
+        scale={72 * (aircraft === "Airbus A350-900" ? 1.5 : 1)}
         blur={2.6}
         far={22}
         resolution={512}

@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { CabinSummary } from "@/components/seats/CabinSummary";
 import { FilterBar } from "@/components/seats/FilterBar";
@@ -20,25 +20,18 @@ import { SeatDetailCard } from "@/components/seats/SeatDetailCard";
 import { TravellerStrip } from "@/components/seats/TravellerStrip";
 import { ViewHint } from "@/components/seats/ViewHint";
 import { FARES } from "@/lib/flights";
-import { SEATS, seatById } from "@/lib/seatmap";
+import { seatById, seatsForAircraft } from "@/lib/seatmap";
 import { bookingTotal, seatedCount, useBooking } from "@/lib/store";
 import { cabinColor, statusColor } from "@/lib/theme";
 import type { ScenePhase, Seat } from "@/lib/types";
 
-const AVAILABLE_SEATS = SEATS.filter((seat) => seat.status === "available");
-const AVAILABLE_COUNT = AVAILABLE_SEATS.length;
-const CHEAPEST_AVAILABLE =
-  AVAILABLE_SEATS.length > 0
-    ? Math.min(...AVAILABLE_SEATS.map((seat) => seat.price))
-    : 0;
-
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9B15C]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#071322]";
 
-function phaseLabel(phase: ScenePhase, seatId: string | null): string {
+function phaseLabel(phase: ScenePhase, seatLabel: string | null): string {
   if (phase === "overview") return "Seat map";
-  if (phase === "flying") return seatId ? `To ${seatId}` : "On the way";
-  if (phase === "in-seat") return seatId ? `Seat ${seatId}` : "Seat view";
+  if (phase === "flying") return seatLabel ? `To ${seatLabel}` : "On the way";
+  if (phase === "in-seat") return seatLabel ? `Seat ${seatLabel}` : "Seat view";
   return "Seat held";
 }
 
@@ -49,7 +42,7 @@ function HoverPreview({ seat }: { seat: Seat }) {
   return (
     <div className="flex items-center gap-3">
       <span className="tnum shrink-0 text-[22px] font-semibold leading-none tracking-tight text-white">
-        {seat.id}
+        {seat.label}
       </span>
 
       <div className="min-w-0 flex-1">
@@ -153,12 +146,22 @@ export default function SeatsPage() {
 
   const selectedSeat = seatById(selectedSeatId);
   const hoveredSeat = seatById(hoveredSeatId);
+  const aircraft = flight?.aircraft ?? "Boeing 737-800";
+  const availableSeats = useMemo(
+    () => seatsForAircraft(aircraft).filter((seat) => seat.status === "available"),
+    [aircraft],
+  );
+  const availableCount = availableSeats.length;
+  const cheapestAvailable =
+    availableSeats.length > 0
+      ? Math.min(...availableSeats.map((seat) => seat.price))
+      : 0;
 
   const farePrice = FARES.find((option) => option.id === fare)?.price ?? 0;
   const headlinePrice =
-    seated > 0 ? bookedTotal : CHEAPEST_AVAILABLE + farePrice;
+    seated > 0 ? bookedTotal : cheapestAvailable + farePrice;
   const priceLabel = seated > 0 ? "Total" : "From";
-  const currentPhaseLabel = phaseLabel(phase, selectedSeatId);
+  const currentPhaseLabel = phaseLabel(phase, selectedSeat?.label ?? null);
 
   const activeFilterCount =
     Number(filter.cabin !== "all") +
@@ -307,7 +310,7 @@ export default function SeatsPage() {
                 <span className="relative h-1.5 w-1.5 rounded-full bg-[#F2D493]" />
               </span>
               {selectedSeat
-                ? `Taking you to seat ${selectedSeat.id}…`
+                ? `Taking you to seat ${selectedSeat.label}…`
                 : "Taking you to your seat…"}
             </div>
           </motion.div>
@@ -362,7 +365,7 @@ export default function SeatsPage() {
                 <span className="mt-0.5 block truncate text-[11px] text-white/85">
                   {activeFilterCount > 0
                     ? `${activeFilterCount} active · map tinted`
-                    : `${AVAILABLE_COUNT} seats available`}
+                    : `${availableCount} seats available`}
                 </span>
               </span>
               <ChevronDownIcon

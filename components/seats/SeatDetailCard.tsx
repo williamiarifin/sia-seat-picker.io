@@ -46,7 +46,7 @@ function SeatGlyph({ seat, chosen }: { seat: Seat; chosen: boolean }) {
 }
 
 function SeatRowGlyph({ seat }: { seat: Seat }) {
-  const rowSeats = seatsForRow(seat.row);
+  const rowSeats = seatsForRow(seat.row, seat.aircraft);
   const port = rowSeats.filter((rowSeat) => rowSeat.x < 0);
   const starboard = rowSeats.filter((rowSeat) => rowSeat.x > 0);
 
@@ -122,7 +122,7 @@ export function SeatDetailCard() {
 
   return (
     <motion.section
-      aria-label={`Seat ${seat.id} for ${travellerName}`}
+      aria-label={`Seat ${seat.label} for ${travellerName}`}
       onClick={(event) => event.stopPropagation()}
       initial={
         reduceMotion ? { opacity: 0 } : { opacity: 0, y: 40, scale: 0.985 }
@@ -156,7 +156,7 @@ export function SeatDetailCard() {
           </div>
 
           <h2 className="tnum mt-2 text-[54px] font-semibold leading-[0.85] tracking-[-0.045em] text-white sm:text-[62px]">
-            {seat.id}
+            {seat.label}
           </h2>
           <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-relaxed text-mist sm:mt-2.5">
             <span className="font-medium text-white/90">{travellerName}</span>
@@ -184,7 +184,7 @@ export function SeatDetailCard() {
 
       <div className="mt-3.5 rounded-xl border border-white/[0.07] bg-[#050d1a]/35 p-3 sm:mt-4 sm:p-3.5">
         <div className="flex items-baseline justify-between gap-3 text-[11px]">
-          <span className="text-mist">Seat {seat.id}</span>
+          <span className="text-mist">Seat {seat.label}</span>
           <span className="tnum text-white/85">{formatSGD(seat.price)}</span>
         </div>
         <div className="mt-1.5 flex items-baseline justify-between gap-3 text-[11px]">
@@ -230,7 +230,7 @@ export function SeatDetailCard() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-[13px] font-semibold text-white">
-                      Seat {seat.id} held
+                      Seat {seat.label} held
                     </p>
                     {confirmation ? (
                       <span className="shrink-0 rounded-full border border-white/10 px-2 py-0.5 text-[8px] uppercase tracking-[0.14em] text-mist/70">

@@ -8,14 +8,8 @@ import type { ThreeEvent } from "@react-three/fiber";
 import { useBooking } from "@/lib/store";
 import { seatsInCabin } from "@/lib/seatmap";
 import { cabinColor, statusColor } from "@/lib/theme";
-import type { CabinClass, Seat, SeatFilter } from "@/lib/types";
+import type { AircraftType, CabinClass, Seat, SeatFilter } from "@/lib/types";
 import { buildSeatParts, type SeatParts } from "./seatGeometry";
-
-const CABIN_SEATS: Record<CabinClass, Seat[]> = {
-  first: seatsInCabin("first"),
-  business: seatsInCabin("business"),
-  economy: seatsInCabin("economy"),
-};
 
 /**
  * Moving between the three overlapping instanced meshes of the same seat fires
@@ -53,10 +47,10 @@ function seatPassesFilter(seat: Seat, filter: SeatFilter): boolean {
 interface SeatSetProps {
   cabin: CabinClass;
   parts: SeatParts;
+  seats: Seat[];
 }
 
-function SeatSet({ cabin, parts }: SeatSetProps) {
-  const seats = CABIN_SEATS[cabin];
+function SeatSet({ cabin, parts, seats }: SeatSetProps) {
   const count = seats.length;
 
   const upholsteryRef = useRef<THREE.InstancedMesh>(null);
@@ -239,7 +233,20 @@ function SeatSet({ cabin, parts }: SeatSetProps) {
   );
 }
 
-export function Seats(): JSX.Element {
+export function Seats({
+  aircraft = "Boeing 737-800",
+}: {
+  aircraft?: AircraftType;
+}): JSX.Element {
+  const cabinSeats = useMemo(
+    () => ({
+      first: seatsInCabin("first", aircraft),
+      business: seatsInCabin("business", aircraft),
+      economy: seatsInCabin("economy", aircraft),
+    }),
+    [aircraft],
+  );
+
   const parts = useMemo(
     () => ({
       first: buildSeatParts("first"),
@@ -271,9 +278,9 @@ export function Seats(): JSX.Element {
 
   return (
     <group>
-      <SeatSet cabin="first" parts={parts.first} />
-      <SeatSet cabin="business" parts={parts.business} />
-      <SeatSet cabin="economy" parts={parts.economy} />
+      <SeatSet cabin="first" parts={parts.first} seats={cabinSeats.first} />
+      <SeatSet cabin="business" parts={parts.business} seats={cabinSeats.business} />
+      <SeatSet cabin="economy" parts={parts.economy} seats={cabinSeats.economy} />
     </group>
   );
 }

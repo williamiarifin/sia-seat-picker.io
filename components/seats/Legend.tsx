@@ -1,6 +1,7 @@
 "use client";
 
-import { TOTAL_SEATS } from "@/lib/seatmap";
+import { seatsForAircraft } from "@/lib/seatmap";
+import { useBooking } from "@/lib/store";
 import { cabinColor, statusColor } from "@/lib/theme";
 
 const CLASSES = [
@@ -23,6 +24,9 @@ function Swatch({ color, halo = false }: { color: string; halo?: boolean }) {
 }
 
 export function Legend() {
+  const aircraft = useBooking((state) => state.flight?.aircraft ?? "Boeing 737-800");
+  const totalSeats = seatsForAircraft(aircraft).length;
+
   return (
     <section
       aria-label="Seat map legend"
@@ -34,7 +38,7 @@ export function Legend() {
           Legend
         </h2>
         <span className="tnum text-[9px] uppercase tracking-[0.14em] text-mist/40">
-          {TOTAL_SEATS} seats
+          {totalSeats} seats
         </span>
       </header>
 

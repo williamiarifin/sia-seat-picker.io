@@ -4,18 +4,12 @@ import { useEffect, useMemo } from "react";
 import type { JSX } from "react";
 import * as THREE from "three";
 
-import { cabinExtent } from "@/lib/seatmap";
+import { cabinExtent, seatMapForAircraft } from "@/lib/seatmap";
 import { cabinColor, palette } from "@/lib/theme";
-import type { CabinClass } from "@/lib/types";
+import type { AircraftType, CabinClass } from "@/lib/types";
 import { box, mergeParts } from "./builders";
 
-const ZONES: Array<{ cabin: CabinClass; text: string; rows: string }> = [
-  { cabin: "first", text: "FIRST", rows: "ROWS 1–2" },
-  { cabin: "business", text: "BUSINESS", rows: "ROWS 3–6" },
-  { cabin: "economy", text: "ECONOMY", rows: "ROWS 7–29" },
-];
-
-const LABEL_Y = 3.38;
+const ZONES: CabinClass[] = ["first", "business", "economy"];
 
 function drawTracked(
   context: CanvasRenderingContext2D,
@@ -87,45 +81,60 @@ function createLabelTexture(
   return texture;
 }
 
-function buildBoundaryStrips(): THREE.BufferGeometry {
-  const firstRear = cabinExtent("first").rear;
-  const businessFront = cabinExtent("business").front;
-  const businessRear = cabinExtent("business").rear;
-  const economyFront = cabinExtent("economy").front;
+function buildBoundaryStrips(aircraft: AircraftType): THREE.BufferGeometry {
+  const firstRear = cabinExtent("first", aircraft).rear;
+  const businessFront = cabinExtent("business", aircraft).front;
+  const businessRear = cabinExtent("business", aircraft).rear;
+  const economyFront = cabinExtent("economy", aircraft).front;
   const boundaries = [
     (firstRear + businessFront) / 2 + 0.22,
     (businessRear + economyFront) / 2 + 0.22,
   ];
+  const width = seatMapForAircraft(aircraft).dimensions.cabinRadius * 1.5;
 
   const parts: THREE.BufferGeometry[] = [];
   for (const z of boundaries) {
     for (let i = 0; i < 13; i += 1) {
-      const x = -1.32 + i * 0.22;
+      const x = -width + (i * width * 2) / 12;
       parts.push(box(0.13, 0.006, 0.05, x, 0.012, z));
     }
   }
   return mergeParts(parts);
 }
 
-export function CabinLabels({ visible }: { visible: boolean }): JSX.Element {
+export function CabinLabels({
+  visible,
+  aircraft = "Boeing 737-800",
+}: {
+  visible: boolean;
+  aircraft?: AircraftType;
+}): JSX.Element {
+  const map = seatMapForAircraft(aircraft);
+  const labelY = map.dimensions.fuselageAxisY + map.dimensions.fuselageRadius + 0.55;
+  const labelWidth = map.dimensions.cabinRadius * 1.7;
+
   const labels = useMemo(
     () =>
-      ZONES.map((zone) => {
-        const extent = cabinExtent(zone.cabin);
+      ZONES.map((cabin) => {
+        const extent = cabinExtent(cabin, aircraft);
+        const config = map.cabins.find((item) => item.class === cabin)!;
+        const rows = `ROWS ${config.startRow}–${config.startRow + config.rows - 1}`;
         return {
-          ...zone,
+          cabin,
+          text: cabin.toUpperCase(),
+          rows,
           z: (extent.front + extent.rear) / 2,
           texture: createLabelTexture(
-            zone.text,
-            zone.rows,
-            cabinColor[zone.cabin].glow,
+            cabin.toUpperCase(),
+            rows,
+            cabinColor[cabin].glow,
           ),
         };
       }),
-    [],
+    [aircraft, map],
   );
 
-  const dashes = useMemo(buildBoundaryStrips, []);
+  const dashes = useMemo(() => buildBoundaryStrips(aircraft), [aircraft]);
 
   useEffect(
     () => () => {
@@ -142,10 +151,10 @@ export function CabinLabels({ visible }: { visible: boolean }): JSX.Element {
         <mesh
           key={label.cabin}
           rotation-x={-Math.PI / 2}
-          position={[0, LABEL_Y, label.z]}
+          position={[0, labelY, label.z]}
           renderOrder={4}
         >
-          <planeGeometry args={[2.9, 0.725]} />
+          <planeGeometry args={[labelWidth, labelWidth * 0.25]} />
           <meshBasicMaterial
             map={label.texture ?? undefined}
             transparent

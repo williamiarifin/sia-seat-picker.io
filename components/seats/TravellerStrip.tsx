@@ -1,6 +1,7 @@
 "use client";
 
 import { useBooking } from "@/lib/store";
+import { seatById } from "@/lib/seatmap";
 import type { JSX } from "react";
 
 import { CheckIcon } from "./icons";
@@ -36,6 +37,7 @@ export function TravellerStrip(): JSX.Element {
       <ul className="mt-2.5 space-y-1">
         {travellers.map((traveller, index) => {
           const seatId = seats[index];
+          const seatLabel = seatById(seatId)?.label ?? seatId;
           const active = index === activeIndex;
           const name =
             `${traveller.firstName} ${traveller.lastName}`.trim() ||
@@ -74,13 +76,13 @@ export function TravellerStrip(): JSX.Element {
                     {name}
                   </span>
                   <span className="mt-0.5 block text-[9px] uppercase tracking-[0.14em] text-mist/40">
-                    {seatId ? `Seat ${seatId}` : active ? "Choosing a seat" : "No seat yet"}
+                    {seatId ? `Seat ${seatLabel}` : active ? "Choosing a seat" : "No seat yet"}
                   </span>
                 </span>
 
                 {seatId ? (
                   <span className="tnum shrink-0 text-[13px] font-semibold text-[#F2D493]">
-                    {seatId}
+                    {seatLabel}
                   </span>
                 ) : null}
               </button>

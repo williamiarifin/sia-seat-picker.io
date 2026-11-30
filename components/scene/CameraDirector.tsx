@@ -15,13 +15,14 @@ import {
   STEP_POSE,
   approachPose,
   confirmingPose,
+  poseForStep,
   seatViewPose,
   type Pose,
 } from "@/lib/camera";
 import { seatById } from "@/lib/seatmap";
 import { useBooking } from "@/lib/store";
 import { appPath } from "@/lib/paths";
-import type { ScenePhase, Step } from "@/lib/types";
+import type { AircraftType, ScenePhase, Step } from "@/lib/types";
 
 import { sceneState } from "./sceneState";
 
@@ -95,11 +96,11 @@ function poseTarget(pose: Pose): Vector3 {
   return new Vector3(pose.target[0], pose.target[1], pose.target[2]);
 }
 
-function buildFlightRig(seatId: string): FlightRig | null {
+function buildFlightRig(seatId: string, aircraft: AircraftType): FlightRig | null {
   const seat = seatById(seatId);
   if (!seat) return null;
 
-  const overview = STEP_POSE.seats;
+  const overview = poseForStep("seats", aircraft);
   const approach = approachPose(seat);
   const view = seatViewPose(seat);
   const confirm = confirmingPose(seat);
@@ -166,11 +167,16 @@ export function CameraDirector(): null {
 
   const phase = useBooking((state) => state.phase);
   const selectedSeatId = useBooking((state) => state.selectedSeatId);
+  const aircraft = useBooking((state) => state.flight?.aircraft ?? "Boeing 737-800");
   const arriveAtSeat = useBooking((state) => state.arriveAtSeat);
 
   const rig = useMemo(
-    () => (selectedSeatId ? buildFlightRig(selectedSeatId) : null),
-    [selectedSeatId],
+    () => (selectedSeatId ? buildFlightRig(selectedSeatId, aircraft) : null),
+    [selectedSeatId, aircraft],
+  );
+  const currentStepPose = useMemo(
+    () => poseForStep(step, aircraft),
+    [step, aircraft],
   );
 
   // Everything below is pre-allocated so useFrame never creates garbage.
@@ -431,7 +437,7 @@ export function CameraDirector(): null {
       modeRef.current = "settle";
       progressRef.current = 0;
 
-      const pose = STEP_POSE[step];
+      const pose = currentStepPose;
       const drift = isSeats ? 0 : DRIFT_AMPLITUDE;
 
       desiredPos.set(

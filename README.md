@@ -1,8 +1,8 @@
 # Silverkris Air — 3D seat selection
 
-A seat-selection experience for a Boeing 737-800. The plane is shown from
-directly above as a cutaway; tapping a seat flies the camera down into the
-cabin and lands you standing in the aisle, where you confirm the seat.
+A seat-selection experience for a Boeing 737-800 or Airbus A350-900. The plane
+is shown from directly above as a cutaway; tapping a seat flies the camera down
+into the cabin and lands you standing in the aisle, where you confirm the seat.
 
 Built with Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4,
 react-three-fiber, drei, three.js and zustand.
@@ -199,10 +199,18 @@ Everything lives in **one scene with one camera** — there is no scene swap:
   overview pose, a point above the chosen row, and the in-seat pose. The roof
   fades back in partway down, so you sink into the tube rather than cutting to
   an interior.
-- All 162 seats are drawn with a handful of `InstancedMesh` draw calls;
-  hover/selection re-tints and lifts individual instances.
+- Every seat on the active aircraft is drawn with a handful of `InstancedMesh`
+  draw calls; hover/selection re-tints and lifts individual instances. The 737
+  has 162 seats, the A350 has 324.
 
-## Seat layout (illustrative)
+## Aircraft and seat layouts (illustrative)
+
+Sectors up to five hours use the **Boeing 737-800**; longer sectors use the
+**Airbus A350-900**. `flightsForRoute()` picks the type from the computed flight
+time, and the scene swaps the exterior, interior, camera framing and seat map to
+match.
+
+### Boeing 737-800 — 162 seats
 
 | Cabin    | Rows | Config | Seats |
 | -------- | ---- | ------ | ----- |
@@ -210,13 +218,22 @@ Everything lives in **one scene with one camera** — there is no scene swap:
 | Business | 3–6  | 2-2    | 16    |
 | Economy  | 7–29 | 3-3    | 138   |
 
-Real Singapore Airlines 737-800s are **two-class** (Business + Economy); the
-First cabin here is an illustrative demo configuration. All livery, branding
-and the bird mark are original/abstract — no airline trademarks are used.
+### Airbus A350-900 — 324 seats
+
+| Cabin    | Rows  | Config | Seats |
+| -------- | ----- | ------ | ----- |
+| First    | 1–3   | 1-2-1  | 12    |
+| Business | 4–7   | 2-2-2  | 24    |
+| Economy  | 8–39  | 3-3-3  | 288   |
+
+Real Singapore Airlines 737-800s are **two-class** (Business + Economy); both
+three-class layouts here are illustrative demo configurations. All livery,
+branding and the bird mark are original/abstract — no airline trademarks are
+used.
 
 Seat positions are generated from a per-cabin pitch in `lib/seatmap.ts`, so
-changing a row count reflows the whole aircraft. Swapping in a widebody layout
-is a config change, not a 3D rebuild.
+changing a row count reflows the whole aircraft. A350 seat keys are prefixed
+(`a350-17A`) while the traveller still sees the familiar label (`17A`).
 
 ## Structure
 

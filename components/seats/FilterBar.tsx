@@ -1,8 +1,8 @@
 "use client";
 
-import type { ComponentType } from "react";
+import { useMemo, type ComponentType } from "react";
 
-import { SEATS } from "@/lib/seatmap";
+import { seatsForAircraft } from "@/lib/seatmap";
 import { useBooking } from "@/lib/store";
 import { cabinColor, palette } from "@/lib/theme";
 import type { CabinClass, SeatFilter } from "@/lib/types";
@@ -41,16 +41,22 @@ const CHIPS: ReadonlyArray<{
   { key: "extraLegroom", label: "Legroom", Icon: LegroomIcon },
 ];
 
-const PRICE_MIN = Math.min(...SEATS.map((seat) => seat.price));
-const PRICE_MAX = Math.max(...SEATS.map((seat) => seat.price));
-const PRICE_STEP = 50;
-
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9B15C]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a1b33]";
 
 export function FilterBar() {
   const filter = useBooking((state) => state.filter);
   const updateFilter = useBooking((state) => state.updateFilter);
+  const aircraft = useBooking((state) => state.flight?.aircraft ?? "Boeing 737-800");
+
+  const { priceMin, priceMax, priceStep } = useMemo(() => {
+    const prices = seatsForAircraft(aircraft).map((seat) => seat.price);
+    return {
+      priceMin: Math.min(...prices),
+      priceMax: Math.max(...prices),
+      priceStep: aircraft === "Airbus A350-900" ? 100 : 50,
+    };
+  }, [aircraft]);
 
   const isActive =
     filter.cabin !== "all" ||
@@ -60,24 +66,24 @@ export function FilterBar() {
     filter.extraLegroom ||
     filter.maxPrice !== null;
 
-  const cap = filter.maxPrice ?? PRICE_MAX;
+  const cap = filter.maxPrice ?? priceMax;
   const fill = Math.max(
     0,
-    Math.min(100, ((cap - PRICE_MIN) / (PRICE_MAX - PRICE_MIN)) * 100),
+    Math.min(100, ((cap - priceMin) / (priceMax - priceMin)) * 100),
   );
 
   function lowerCap() {
     const next =
       filter.maxPrice === null
-        ? PRICE_MAX - PRICE_STEP
-        : filter.maxPrice - PRICE_STEP;
-    updateFilter({ maxPrice: Math.max(PRICE_MIN, next) });
+        ? priceMax - priceStep
+        : filter.maxPrice - priceStep;
+    updateFilter({ maxPrice: Math.max(priceMin, next) });
   }
 
   function raiseCap() {
     if (filter.maxPrice === null) return;
-    const next = filter.maxPrice + PRICE_STEP;
-    updateFilter({ maxPrice: next >= PRICE_MAX ? null : next });
+    const next = filter.maxPrice + priceStep;
+    updateFilter({ maxPrice: next >= priceMax ? null : next });
   }
 
   function resetFilters() {
@@ -230,7 +236,7 @@ export function FilterBar() {
               event.stopPropagation();
               lowerCap();
             }}
-            disabled={filter.maxPrice !== null && filter.maxPrice <= PRICE_MIN}
+            disabled={filter.maxPrice !== null && filter.maxPrice <= priceMin}
             className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-mist transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 ${FOCUS}`}
           >
             <MinusIcon className="h-3.5 w-3.5" />

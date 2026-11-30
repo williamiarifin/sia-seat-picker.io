@@ -1,4 +1,4 @@
-import type { FareFamily, Flight } from "./types";
+import type { AircraftType, FareFamily, Flight } from "./types";
 
 export const REGIONS = [
   "Southeast Asia",
@@ -103,7 +103,10 @@ function toMinutes(time: string): number {
 }
 
 const DEPARTURES = ["08:20", "12:35", "17:50"];
-const REGISTRATIONS = ["9V-MBA", "9V-MBC", "9V-MBE"];
+const REGISTRATIONS: Record<AircraftType, string[]> = {
+  "Boeing 737-800": ["9V-MBA", "9V-MBC", "9V-MBE"],
+  "Airbus A350-900": ["9V-SHA", "9V-SHB", "9V-SHC"],
+};
 const SEATS_LEFT = [32, 18, 9];
 
 /**
@@ -123,6 +126,9 @@ export function flightsForRoute(origin: string, destination: string): Flight[] {
   const offsetMinutes = to.utcOffsetMinutes - from.utcOffsetMinutes;
 
   const baseMinutes = Math.max(50, Math.round(((km / 760 + 0.45) * 60) / 5) * 5);
+  const aircraft: AircraftType =
+    baseMinutes > 300 ? "Airbus A350-900" : "Boeing 737-800";
+  const registrations = REGISTRATIONS[aircraft];
   const baseNumber = 900 + (seed % 60);
   const basePrice = Math.round((175 + km * 0.042) / 2) * 2;
 
@@ -139,8 +145,8 @@ export function flightsForRoute(origin: string, destination: string): Flight[] {
       depart,
       arrive: formatClock(toMinutes(depart) + minutes + offsetMinutes),
       duration: formatDuration(minutes),
-      aircraft: "Boeing 737-800",
-      registration: REGISTRATIONS[index],
+      aircraft,
+      registration: registrations[index],
       terminal: "Terminal 2",
       gate: `B${2 + index * 2}`,
       priceFrom: basePrice + index * 14,

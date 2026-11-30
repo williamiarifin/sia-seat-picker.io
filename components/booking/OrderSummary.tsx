@@ -205,7 +205,7 @@ export function OrderSummary({ flight }: OrderSummaryProps): JSX.Element {
                   {line.seat ? (
                     <span className="shrink-0 text-right">
                       <span className="tnum font-medium text-white">
-                        {line.seat.id}
+                        {line.seat.label}
                       </span>
                       <span className="ml-2 text-[10px] uppercase tracking-[0.12em] text-white/30">
                         {line.seat.zone}

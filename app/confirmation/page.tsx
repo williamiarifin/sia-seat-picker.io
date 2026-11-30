@@ -89,7 +89,7 @@ export default function ConfirmationPage() {
     date,
     pnr: confirmation.pnr,
     boardingGroup: confirmation.boardingGroup,
-    seatId: entry.seat!.id,
+    seatId: entry.seat!.label,
     cabin: cabinLabel(entry.seat!.cabin),
     seatZone: entry.seat!.zone,
     total,
@@ -121,7 +121,7 @@ export default function ConfirmationPage() {
                 flight={flight}
                 date={search.date}
                 passenger={entry.name}
-                seatId={entry.seat!.id}
+                seatId={entry.seat!.label}
                 seatZone={entry.seat!.zone}
                 cabin={cabinLabel(entry.seat!.cabin)}
               />
@@ -138,7 +138,7 @@ export default function ConfirmationPage() {
           </h2>
           <p className="mx-auto mt-2 max-w-md break-words text-sm leading-relaxed text-[#A9BACB]">
             {issued
-              .map((entry) => `${entry.name.split(" ")[0]} ${entry.seat!.id}`)
+              .map((entry) => `${entry.name.split(" ")[0]} ${entry.seat!.label}`)
               .join(" · ")}
             . Keep these passes handy — email them or save a PDF.
           </p>

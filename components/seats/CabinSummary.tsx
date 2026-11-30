@@ -1,6 +1,8 @@
 "use client";
 
-import { CABINS, seatsInCabin } from "@/lib/seatmap";
+import { useMemo } from "react";
+
+import { seatMapForAircraft, seatsInCabin } from "@/lib/seatmap";
 import { useBooking } from "@/lib/store";
 import { cabinColor } from "@/lib/theme";
 import type { CabinClass } from "@/lib/types";
@@ -13,32 +15,35 @@ interface CabinStat {
   cheapest: number | null;
 }
 
-const CABIN_STATS: CabinStat[] = CABINS.map((cabin) => {
-  const seats = seatsInCabin(cabin.class);
-  const available = seats.filter((seat) => seat.status === "available");
-  return {
-    cls: cabin.class,
-    label: cabin.label,
-    total: seats.length,
-    available: available.length,
-    cheapest:
-      available.length > 0
-        ? Math.min(...available.map((seat) => seat.price))
-        : null,
-  };
-});
-
-const TOTAL_AVAILABLE = CABIN_STATS.reduce(
-  (sum, stat) => sum + stat.available,
-  0,
-);
-
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9B15C]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a1b33]";
 
 export function CabinSummary() {
   const cabinFilter = useBooking((state) => state.filter.cabin);
   const updateFilter = useBooking((state) => state.updateFilter);
+  const aircraft = useBooking((state) => state.flight?.aircraft ?? "Boeing 737-800");
+
+  const { stats, totalAvailable } = useMemo(() => {
+    const map = seatMapForAircraft(aircraft);
+    const nextStats: CabinStat[] = map.cabins.map((cabin) => {
+      const seats = seatsInCabin(cabin.class, aircraft);
+      const available = seats.filter((seat) => seat.status === "available");
+      return {
+        cls: cabin.class,
+        label: cabin.label,
+        total: seats.length,
+        available: available.length,
+        cheapest:
+          available.length > 0
+            ? Math.min(...available.map((seat) => seat.price))
+            : null,
+      };
+    });
+    return {
+      stats: nextStats,
+      totalAvailable: nextStats.reduce((sum, stat) => sum + stat.available, 0),
+    };
+  }, [aircraft]);
 
   return (
     <section
@@ -51,12 +56,12 @@ export function CabinSummary() {
           Cabin availability
         </h2>
         <span className="tnum text-[9px] uppercase tracking-[0.14em] text-mist/40">
-          {TOTAL_AVAILABLE} open
+          {totalAvailable} open
         </span>
       </header>
 
       <div className="mt-2 space-y-0.5">
-        {CABIN_STATS.map((stat) => {
+        {stats.map((stat) => {
           const active = cabinFilter === stat.cls;
           const color = cabinColor[stat.cls].base;
           const share =

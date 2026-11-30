@@ -4,6 +4,9 @@
 
 export type CabinClass = "first" | "business" | "economy";
 
+/** Aircraft that have a complete procedural exterior + cabin in this demo. */
+export type AircraftType = "Boeing 737-800" | "Airbus A350-900";
+
 export type SeatStatus = "available" | "occupied";
 
 export type Step =
@@ -20,8 +23,11 @@ export type ScenePhase = "overview" | "flying" | "in-seat" | "confirming";
 export type FareFamily = "lite" | "value" | "flex";
 
 export interface Seat {
-  /** e.g. "12A" */
+  /** Unique key, e.g. "12A" on the 737 or "a350-8A" on the A350. */
   id: string;
+  /** What the traveller sees, e.g. "12A". */
+  label: string;
+  aircraft: AircraftType;
   row: number;
   letter: string;
   cabin: CabinClass;
@@ -49,6 +55,8 @@ export interface CabinConfig {
   rows: number;
   /** Letters from port to starboard, excluding the aisle. */
   letters: string[];
+  /** Letters that sit directly beside an aisle. */
+  aisleLetters: string[];
   /** Seat pitch in metres. */
   pitch: number;
   /** Lateral centre of each letter, in metres. */
@@ -71,7 +79,7 @@ export interface Flight {
   depart: string;
   arrive: string;
   duration: string;
-  aircraft: string;
+  aircraft: AircraftType;
   registration: string;
   terminal: string;
   gate: string;

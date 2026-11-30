@@ -7,7 +7,9 @@ import { Canvas } from "@react-three/fiber";
 import { AdaptiveDpr, Preload } from "@react-three/drei";
 
 import { Aircraft } from "@/components/aircraft/Aircraft";
+import { A350 } from "@/components/aircraft/A350";
 import { Cabin } from "@/components/cabin/Cabin";
+import { A350Cabin } from "@/components/cabin/A350Cabin";
 import { CabinLabels } from "@/components/cabin/CabinLabels";
 import { Seats } from "@/components/cabin/Seats";
 import { useBooking } from "@/lib/store";
@@ -22,6 +24,7 @@ const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
 export function SceneRoot() {
   const pathname = usePathname();
   const phase = useBooking((state) => state.phase);
+  const aircraft = useBooking((state) => state.flight?.aircraft ?? "Boeing 737-800");
   const [ready, setReady] = useState(false);
   const route = appPath(pathname);
   const isSeats = route === "/seats";
@@ -63,10 +66,10 @@ export function SceneRoot() {
       >
         <Suspense fallback={null}>
           <Lighting />
-          <Aircraft />
-          <Cabin />
-          <Seats />
-          <CabinLabels visible={isSeats && phase === "overview"} />
+          {aircraft === "Airbus A350-900" ? <A350 /> : <Aircraft />}
+          {aircraft === "Airbus A350-900" ? <A350Cabin /> : <Cabin />}
+          <Seats aircraft={aircraft} />
+          <CabinLabels visible={isSeats && phase === "overview"} aircraft={aircraft} />
           <CameraDirector />
           <Effects />
           <AdaptiveDpr pixelated={false} />
