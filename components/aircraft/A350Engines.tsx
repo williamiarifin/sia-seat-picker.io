@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import type { JSX } from "react";
 import * as THREE from "three";
 
+import { remapShellV } from "./geometry";
 import { buildA350Shell, type A350Station } from "./A350Geometry";
 import {
   A350_CHROME,
@@ -13,7 +14,7 @@ import {
   A350_NAVY,
   A350_SKIN,
 } from "./A350Materials";
-import { getA350RoughnessMap } from "./A350Textures";
+import { getA350NacelleMap, getA350RoughnessMap } from "./A350Textures";
 
 const ENGINE_X = 7.15;
 const ENGINE_Y = -1.72;
@@ -30,6 +31,9 @@ const NACELLE_PROFILE = [
   { z: -3.75, r: 1.22 },
   { z: -3.2, r: 1.1 },
 ];
+
+const NACELLE_INLET_Z = NACELLE_PROFILE[0].z;
+const NACELLE_EXHAUST_Z = NACELLE_PROFILE[NACELLE_PROFILE.length - 1].z;
 
 function profileStations(): A350Station[] {
   return NACELLE_PROFILE.map((point, index) => {
@@ -113,23 +117,58 @@ function buildFanGeometry(): THREE.BufferGeometry {
 }
 
 export function A350Engines(): JSX.Element {
-  const nacelle = useMemo(
-    () => buildA350Shell(profileStations(), -Math.PI, Math.PI, 48, { capEnd: true }),
-    [],
-  );
+  const nacelle = useMemo(() => {
+    const geometry = buildA350Shell(profileStations(), -Math.PI, Math.PI, 48, {
+      capEnd: true,
+    });
+    remapShellV(geometry, NACELLE_INLET_Z, NACELLE_EXHAUST_Z);
+    return geometry;
+  }, []);
   const pylon = useMemo(() => buildPylonGeometry(), []);
   const fan = useMemo(() => buildFanGeometry(), []);
   const roughnessMap = useMemo(() => getA350RoughnessMap(), []);
+  const nacelleMap = useMemo(() => getA350NacelleMap(), []);
 
   const nacelleMaterial = useMemo(
-    () => new THREE.MeshPhysicalMaterial({ ...A350_SKIN, roughnessMap }),
-    [roughnessMap],
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        ...A350_SKIN,
+        color: "#ffffff",
+        roughness: 1,
+        metalness: 0.06,
+        map: nacelleMap,
+        roughnessMap,
+      }),
+    [nacelleMap, roughnessMap],
   );
-  const pylonMaterial = useMemo(() => new THREE.MeshPhysicalMaterial(A350_SKIN), []);
+  const pylonMaterial = useMemo(
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        ...A350_SKIN,
+        color: "#B4BEC7",
+        roughness: 0.48,
+        metalness: 0.1,
+      }),
+    [],
+  );
   const lipMaterial = useMemo(() => new THREE.MeshPhysicalMaterial(A350_CHROME), []);
   const navyMaterial = useMemo(() => new THREE.MeshPhysicalMaterial(A350_NAVY), []);
   const goldMaterial = useMemo(() => new THREE.MeshPhysicalMaterial(A350_GOLD), []);
-  const darkMaterial = useMemo(() => new THREE.MeshPhysicalMaterial(A350_DARK_METAL), []);
+  const darkMaterial = useMemo(
+    () => new THREE.MeshPhysicalMaterial(A350_DARK_METAL),
+    [],
+  );
+  const fanFaceMaterial = useMemo(
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        color: "#070C11",
+        roughness: 0.86,
+        metalness: 0.2,
+        envMapIntensity: 0.5,
+        side: THREE.DoubleSide,
+      }),
+    [],
+  );
   const fanMaterial = useMemo(() => new THREE.MeshPhysicalMaterial(A350_FAN), []);
 
   const engine = (side: 1 | -1) => (
@@ -160,7 +199,7 @@ export function A350Engines(): JSX.Element {
       <mesh
         position={[0, 0, -8.52]}
         rotation={[0, Math.PI, 0]}
-        material={darkMaterial}
+        material={fanFaceMaterial}
         name="fan-face"
       >
         <circleGeometry args={[1.25, 48]} />
@@ -183,7 +222,12 @@ export function A350Engines(): JSX.Element {
       >
         <coneGeometry args={[0.72, 0.92, 28]} />
       </mesh>
-      <mesh position={[0, 0, -3.16]} material={darkMaterial} name="exhaust-face">
+      <mesh
+        position={[0, 0, -3.16]}
+        rotation={[0, Math.PI, 0]}
+        material={fanFaceMaterial}
+        name="exhaust-face"
+      >
         <circleGeometry args={[0.86, 36]} />
       </mesh>
       <mesh position={[0, 0, -3.19]} material={lipMaterial} name="exhaust-ring">

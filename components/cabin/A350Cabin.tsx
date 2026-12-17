@@ -12,6 +12,7 @@ import {
   A350_CABIN_METRICS,
   buildA350CabinGeometry,
 } from "./a350CabinGeometry";
+import { createWindowSkyTexture } from "./windowSky";
 
 interface CabinTextures {
   carpet: THREE.CanvasTexture | null;
@@ -80,56 +81,7 @@ function createCarpetTexture(): THREE.CanvasTexture | null {
 }
 
 function createExteriorTexture(): THREE.CanvasTexture | null {
-  if (typeof document === "undefined") return null;
-  const size = 512;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const context = canvas.getContext("2d");
-  if (!context) return null;
-
-  const sky = context.createLinearGradient(0, 0, 0, size);
-  sky.addColorStop(0, "#397fbd");
-  sky.addColorStop(0.48, "#83c4ec");
-  sky.addColorStop(0.72, "#d9edf7");
-  sky.addColorStop(1, "#7799ad");
-  context.fillStyle = sky;
-  context.fillRect(0, 0, size, size);
-
-  const random = seededRandom(900);
-  for (let index = 0; index < 34; index += 1) {
-    const x = random() * size;
-    const y = 130 + random() * 270;
-    const radius = 22 + random() * 70;
-    const cloud = context.createRadialGradient(x, y, 0, x, y, radius);
-    cloud.addColorStop(0, "rgba(255, 255, 255, 0.78)");
-    cloud.addColorStop(0.55, "rgba(246, 251, 255, 0.38)");
-    cloud.addColorStop(1, "rgba(255, 255, 255, 0)");
-    context.fillStyle = cloud;
-    context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
-  }
-
-  context.fillStyle = "rgba(52, 79, 99, 0.24)";
-  context.beginPath();
-  context.moveTo(0, 382);
-  context.bezierCurveTo(110, 344, 186, 402, 286, 366);
-  context.bezierCurveTo(370, 335, 432, 376, 512, 348);
-  context.lineTo(512, 512);
-  context.lineTo(0, 512);
-  context.closePath();
-  context.fill();
-
-  context.fillStyle = "rgba(239, 248, 255, 0.72)";
-  context.beginPath();
-  context.moveTo(0, 404);
-  context.bezierCurveTo(142, 370, 226, 430, 344, 392);
-  context.bezierCurveTo(420, 368, 468, 394, 512, 382);
-  context.lineTo(512, 512);
-  context.lineTo(0, 512);
-  context.closePath();
-  context.fill();
-
-  return canvasTexture(canvas);
+  return createWindowSkyTexture(900);
 }
 
 function createSignTexture(

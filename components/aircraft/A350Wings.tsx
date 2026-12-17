@@ -12,7 +12,7 @@ import {
   type A350Station,
 } from "./A350Geometry";
 import { A350_FAIRING, A350_SKIN } from "./A350Materials";
-import { getA350RoughnessMap, getA350WingMap } from "./A350Textures";
+import { getA350WingDetailMap, getA350WingMap } from "./A350Textures";
 
 const DEG = Math.PI / 180;
 const ROOT_X = 1.25;
@@ -89,14 +89,16 @@ function buildWingStations(): LoftStation[] {
 }
 
 function buildFlapTrackGeometry(): THREE.BufferGeometry {
+  /* Deep canoe fairing: fuller mid-section and longer tapered tail. */
   const points = [
-    { z: -0.85, r: 0.02, y: 0 },
-    { z: -0.68, r: 0.09, y: 0 },
-    { z: -0.32, r: 0.15, y: 0 },
-    { z: 0.06, r: 0.17, y: 0 },
-    { z: 0.4, r: 0.13, y: 0 },
-    { z: 0.66, r: 0.06, y: 0 },
-    { z: 0.82, r: 0.02, y: 0 },
+    { z: -1.0, r: 0.015, y: 0 },
+    { z: -0.84, r: 0.07, y: 0 },
+    { z: -0.48, r: 0.14, y: 0 },
+    { z: -0.06, r: 0.19, y: 0 },
+    { z: 0.34, r: 0.17, y: 0 },
+    { z: 0.66, r: 0.115, y: 0 },
+    { z: 0.86, r: 0.055, y: 0 },
+    { z: 0.98, r: 0.015, y: 0 },
   ];
   const stations: A350Station[] = points.map((point, index) => {
     const previous = points[Math.max(0, index - 1)];
@@ -108,7 +110,7 @@ function buildFlapTrackGeometry(): THREE.BufferGeometry {
       dy: (next.y - previous.y) / dz,
     };
   });
-  return buildA350Shell(stations, -Math.PI, Math.PI, 10, { capStart: true, capEnd: true });
+  return buildA350Shell(stations, -Math.PI, Math.PI, 14, { capStart: true, capEnd: true });
 }
 
 export function A350Wings(): JSX.Element {
@@ -120,17 +122,20 @@ export function A350Wings(): JSX.Element {
   const fairing = useMemo(() => buildA350WingBodyFairing(), []);
   const flapTrack = useMemo(() => buildFlapTrackGeometry(), []);
   const wingMap = useMemo(() => getA350WingMap(), []);
-  const roughnessMap = useMemo(() => getA350RoughnessMap(), []);
+  const wingDetail = useMemo(() => getA350WingDetailMap(), []);
 
   const wingMaterial = useMemo(
     () =>
       new THREE.MeshPhysicalMaterial({
         ...A350_SKIN,
         color: "#ffffff",
+        roughness: 1,
+        metalness: 1,
         map: wingMap,
-        roughnessMap,
+        roughnessMap: wingDetail,
+        metalnessMap: wingDetail,
       }),
-    [wingMap, roughnessMap],
+    [wingMap, wingDetail],
   );
   const fairingMaterial = useMemo(() => new THREE.MeshPhysicalMaterial(A350_FAIRING), []);
   const redLight = useMemo(
@@ -175,14 +180,14 @@ export function A350Wings(): JSX.Element {
             geometry={flapTrack}
             material={fairingMaterial}
             position={[track.x, track.y, track.z]}
-            scale={[0.82, 1.1, 1]}
+            scale={[0.62, 1.15, 0.86]}
             name="flap-track-starboard"
           />
           <mesh
             geometry={flapTrack}
             material={fairingMaterial}
             position={[-track.x, track.y, track.z]}
-            scale={[0.82, 1.1, 1]}
+            scale={[0.62, 1.15, 0.86]}
             name="flap-track-port"
           />
         </group>

@@ -1,10 +1,10 @@
 /** Shared class strings so every booking surface speaks the same language. */
 
 export const primaryButton =
-  "inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#F2D493] to-[#C99B3F] px-6 text-sm font-semibold text-[#0A1B33] shadow-[0_10px_30px_-12px_rgba(217,177,92,0.65)] transition hover:brightness-[1.06] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2D493]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#08182b] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:brightness-100";
+  "inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-white/20 bg-gradient-to-r from-[#FBEBC5] via-[#E6BE6C] to-[#C99B3F] bg-[length:180%_100%] bg-[position:0%_50%] px-6 text-sm font-semibold text-[#0A1B33] shadow-[0_1px_0_rgba(255,255,255,0.5)_inset,0_12px_32px_-12px_rgba(217,177,92,0.72)] transition-[background-position,filter,transform] duration-500 hover:bg-[position:100%_50%] hover:brightness-[1.05] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2D493]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#08182b] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:brightness-100";
 
 export const secondaryButton =
-  "inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.02] px-5 text-sm font-medium text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus-visible:ring-offset-2 focus-visible:ring-offset-[#08182b]";
+  "inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.035] px-5 text-sm font-medium text-white backdrop-blur-md transition hover:border-white/25 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus-visible:ring-offset-2 focus-visible:ring-offset-[#08182b]";
 
 const inputBase =
   "w-full rounded-xl border bg-white/5 px-4 py-3 text-sm text-white placeholder-white/30 transition focus:outline-none";

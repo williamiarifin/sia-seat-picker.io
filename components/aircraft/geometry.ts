@@ -262,6 +262,26 @@ export function buildShellGeometry(
   return geometry;
 }
 
+/**
+ * Re-map the V coordinate of a swept shell so that zMin..zMax spans 0..1.
+ * Used by engine nacelles so their own detail map fills the whole texture
+ * instead of the thin slice the fuselage-scale UVs would give them.
+ */
+export function remapShellV(
+  geometry: THREE.BufferGeometry,
+  zMin: number,
+  zMax: number,
+): void {
+  const position = geometry.getAttribute("position");
+  const uv = geometry.getAttribute("uv");
+  if (!position || !uv) return;
+  const span = zMax - zMin || 1;
+  for (let i = 0; i < position.count; i += 1) {
+    uv.setY(i, (position.getZ(i) - zMin) / span);
+  }
+  uv.needsUpdate = true;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Lifting surfaces                                                           */
 /* -------------------------------------------------------------------------- */

@@ -10,6 +10,7 @@ import { seatsInCabin } from "@/lib/seatmap";
 import { cabinColor, statusColor } from "@/lib/theme";
 import type { AircraftType, CabinClass, Seat, SeatFilter } from "@/lib/types";
 import { buildSeatParts, type SeatParts } from "./seatGeometry";
+import { getSeatSurfaceMaps, type SeatSurfaceKind } from "./seatTextures";
 
 /**
  * Moving between the three overlapping instanced meshes of the same seat fires
@@ -44,6 +45,18 @@ function seatPassesFilter(seat: Seat, filter: SeatFilter): boolean {
   return true;
 }
 
+interface SeatSurfaceStyle {
+  kind: SeatSurfaceKind;
+  normalScale: number;
+  envMapIntensity: number;
+}
+
+const UPHOLSTERY_STYLE: Record<CabinClass, SeatSurfaceStyle> = {
+  first: { kind: "nappa", normalScale: 0.5, envMapIntensity: 0.9 },
+  business: { kind: "leather", normalScale: 0.6, envMapIntensity: 0.82 },
+  economy: { kind: "fabric", normalScale: 0.7, envMapIntensity: 0.66 },
+};
+
 interface SeatSetProps {
   cabin: CabinClass;
   parts: SeatParts;
@@ -64,18 +77,63 @@ function SeatSet({ cabin, parts, seats }: SeatSetProps) {
   const hoverSeat = useBooking((state) => state.hoverSeat);
   const selectSeat = useBooking((state) => state.selectSeat);
 
-  const palette = useMemo(
-    () => ({
-      base: new THREE.Color(cabinColor[cabin].base),
-      glow: new THREE.Color(cabinColor[cabin].glow),
-      dim: new THREE.Color(cabinColor[cabin].dim),
-      occupied: new THREE.Color(statusColor.occupied),
-      selected: new THREE.Color(statusColor.selected),
-      ink: new THREE.Color("#0b1522"),
-      paper: new THREE.Color("#e9edf2"),
-    }),
-    [cabin],
-  );
+  const surfaces = useMemo(() => {
+    const style = UPHOLSTERY_STYLE[cabin];
+    return {
+      upholstery: getSeatSurfaceMaps(style.kind),
+      metal: getSeatSurfaceMaps("brushed"),
+      upholsteryNormalScale: new THREE.Vector2(
+        style.normalScale,
+        style.normalScale,
+      ),
+      frameNormalScale: new THREE.Vector2(0.45, 0.45),
+      accentNormalScale: new THREE.Vector2(0.35, 0.35),
+      envMapIntensity: style.envMapIntensity,
+    };
+  }, [cabin]);
+
+  const palette = useMemo(() => {
+    const base = new THREE.Color(cabinColor[cabin].base);
+    const glow = new THREE.Color(cabinColor[cabin].glow);
+    const dim = new THREE.Color(cabinColor[cabin].dim);
+    const occupied = new THREE.Color(statusColor.occupied);
+    const selected = new THREE.Color(statusColor.selected);
+    const paper = new THREE.Color("#e9edf2");
+    const graphite = new THREE.Color("#262c34");
+    const gold = new THREE.Color("#d9b15c");
+    const cream = new THREE.Color("#f1e4c6");
+
+    const accentBase = gold
+      .clone()
+      .lerp(cream, 0.42)
+      .lerp(base, cabin === "first" ? 0.35 : 0.16);
+
+    return {
+      dim,
+      upholstery: {
+        base,
+        glow,
+        selected,
+        // Occupied fabric/leather stays a subdued slate but keeps a hint of the
+        // cabin hue and a little lift so it never collapses into a black blob.
+        occupied: occupied.clone().lerp(base, 0.2).lerp(paper, 0.06),
+      },
+      frame: {
+        // Brushed dark graphite with a trace of the cabin colour.
+        base: graphite.clone().lerp(base, 0.14),
+        glow: glow.clone().lerp(graphite, 0.22),
+        selected: selected.clone().lerp(graphite, 0.2),
+        occupied: graphite.clone().lerp(occupied, 0.6),
+      },
+      accent: {
+        // Gold/cream piping that picks up a touch of the cabin palette.
+        base: accentBase,
+        glow: glow.clone().lerp(cream, 0.28),
+        selected: selected.clone().lerp(cream, 0.24),
+        occupied: occupied.clone().lerp(accentBase, 0.45).lerp(graphite, 0.12),
+      },
+    };
+  }, [cabin]);
 
   useLayoutEffect(() => {
     const upholstery = upholsteryRef.current;
@@ -106,33 +164,21 @@ function SeatSet({ cabin, parts, seats }: SeatSetProps) {
       accentMesh.setMatrixAt(index, matrix);
 
       if (isOccupied) {
-        upholsteryColor.copy(palette.occupied);
-        frameColor
-          .copy(palette.occupied)
-          .multiplyScalar(0.78)
-          .lerp(palette.ink, 0.28);
-        accentColor.copy(palette.occupied).lerp(palette.paper, 0.32);
+        upholsteryColor.copy(palette.upholstery.occupied);
+        frameColor.copy(palette.frame.occupied);
+        accentColor.copy(palette.accent.occupied);
       } else if (isSelected) {
-        upholsteryColor.copy(palette.selected);
-        frameColor
-          .copy(palette.selected)
-          .multiplyScalar(0.72)
-          .lerp(palette.ink, 0.18);
-        accentColor.copy(palette.selected);
+        upholsteryColor.copy(palette.upholstery.selected);
+        frameColor.copy(palette.frame.selected);
+        accentColor.copy(palette.accent.selected);
       } else if (isHovered) {
-        upholsteryColor.copy(palette.glow);
-        frameColor
-          .copy(palette.glow)
-          .multiplyScalar(0.78)
-          .lerp(palette.ink, 0.16);
-        accentColor.copy(palette.glow);
+        upholsteryColor.copy(palette.upholstery.glow);
+        frameColor.copy(palette.frame.glow);
+        accentColor.copy(palette.accent.glow);
       } else {
-        upholsteryColor.copy(palette.base);
-        frameColor
-          .copy(palette.base)
-          .multiplyScalar(0.8)
-          .lerp(palette.ink, 0.2);
-        accentColor.copy(palette.base).lerp(palette.paper, 0.58);
+        upholsteryColor.copy(palette.upholstery.base);
+        frameColor.copy(palette.frame.base);
+        accentColor.copy(palette.accent.base);
       }
 
       if (!seatPassesFilter(seat, filter)) {
@@ -182,6 +228,9 @@ function SeatSet({ cabin, parts, seats }: SeatSetProps) {
     selectSeat(seat.id);
   };
 
+  const upholsteryMaps = surfaces.upholstery;
+  const metalMaps = surfaces.metal;
+
   return (
     <group>
       <instancedMesh
@@ -195,8 +244,12 @@ function SeatSet({ cabin, parts, seats }: SeatSetProps) {
       >
         <meshStandardMaterial
           color="#ffffff"
-          roughness={0.72}
-          metalness={0.04}
+          roughness={upholsteryMaps.roughnessMap ? 1 : 0.74}
+          metalness={0.02}
+          normalMap={upholsteryMaps.normalMap ?? undefined}
+          normalScale={surfaces.upholsteryNormalScale}
+          roughnessMap={upholsteryMaps.roughnessMap ?? undefined}
+          envMapIntensity={surfaces.envMapIntensity}
         />
       </instancedMesh>
       <instancedMesh
@@ -210,8 +263,12 @@ function SeatSet({ cabin, parts, seats }: SeatSetProps) {
       >
         <meshStandardMaterial
           color="#ffffff"
-          roughness={0.46}
-          metalness={0.24}
+          roughness={metalMaps.roughnessMap ? 1 : 0.44}
+          metalness={0.38}
+          normalMap={metalMaps.normalMap ?? undefined}
+          normalScale={surfaces.frameNormalScale}
+          roughnessMap={metalMaps.roughnessMap ?? undefined}
+          envMapIntensity={0.95}
         />
       </instancedMesh>
       <instancedMesh
@@ -225,8 +282,12 @@ function SeatSet({ cabin, parts, seats }: SeatSetProps) {
       >
         <meshStandardMaterial
           color="#ffffff"
-          roughness={0.34}
-          metalness={0.32}
+          roughness={metalMaps.roughnessMap ? 1 : 0.3}
+          metalness={0.6}
+          normalMap={metalMaps.normalMap ?? undefined}
+          normalScale={surfaces.accentNormalScale}
+          roughnessMap={metalMaps.roughnessMap ?? undefined}
+          envMapIntensity={1.15}
         />
       </instancedMesh>
     </group>

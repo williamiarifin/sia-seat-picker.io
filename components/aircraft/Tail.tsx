@@ -11,7 +11,11 @@ import {
   type LoftStation,
 } from "./geometry";
 import { DARK_METAL, NAVY_PAINT, PAINT_SOLID } from "./materials";
-import { getFinMap } from "./textures";
+import {
+  getFinMap,
+  getStabilizerDetailMap,
+  getStabilizerMap,
+} from "./textures";
 
 const FIN: LoftStation[] = [
   { x: 0, y: 1.9, leZ: 13.45, chord: 6.15, thickness: 0.105 },
@@ -36,6 +40,8 @@ const STABILISER: LoftStation[] = [
 
 export function Tail(): JSX.Element {
   const finMap = useMemo(() => getFinMap(), []);
+  const stabiliserMap = useMemo(() => getStabilizerMap(), []);
+  const stabiliserDetail = useMemo(() => getStabilizerDetailMap(), []);
 
   const fin = useMemo(() => {
     const v = FIN.map((station) => (station.y - FIN[0].y) / (FIN[FIN.length - 1].y - FIN[0].y));
@@ -54,16 +60,28 @@ export function Tail(): JSX.Element {
       new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
         map: finMap,
-        roughness: 0.35,
-        metalness: 0.05,
-        clearcoat: 1,
-        clearcoatRoughness: 0.07,
+        roughness: 0.34,
+        metalness: 0.08,
+        clearcoat: 0.92,
+        clearcoatRoughness: 0.1,
         envMapIntensity: 1,
       }),
     [finMap],
   );
   const dorsalMaterial = useMemo(() => new THREE.MeshPhysicalMaterial(NAVY_PAINT), []);
-  const stabMaterial = useMemo(() => new THREE.MeshPhysicalMaterial(PAINT_SOLID), []);
+  const stabMaterial = useMemo(
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        ...PAINT_SOLID,
+        color: "#ffffff",
+        roughness: 1,
+        metalness: 1,
+        map: stabiliserMap,
+        roughnessMap: stabiliserDetail,
+        metalnessMap: stabiliserDetail,
+      }),
+    [stabiliserMap, stabiliserDetail],
+  );
   const apuMaterial = useMemo(() => new THREE.MeshPhysicalMaterial(DARK_METAL), []);
   const tailLight = useMemo(
     () =>

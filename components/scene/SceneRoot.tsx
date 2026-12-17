@@ -11,12 +11,14 @@ import { A350 } from "@/components/aircraft/A350";
 import { Cabin } from "@/components/cabin/Cabin";
 import { A350Cabin } from "@/components/cabin/A350Cabin";
 import { CabinLabels } from "@/components/cabin/CabinLabels";
+import { CabinSunbeams } from "@/components/cabin/CabinSunbeams";
 import { Seats } from "@/components/cabin/Seats";
 import { useBooking } from "@/lib/store";
 import { appPath } from "@/lib/paths";
 import { CameraDirector } from "./CameraDirector";
 import { Effects } from "./Effects";
 import { Lighting } from "./Lighting";
+import { SkyDome } from "./SkyDome";
 import { sceneState } from "./sceneState";
 
 const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
@@ -44,9 +46,17 @@ export function SceneRoot() {
     <div
       className={`fixed inset-0 z-0 transition-opacity duration-700 print:hidden ${
         isConfirmation ? "opacity-35" : "opacity-100"
-      } ${isSeats ? "pointer-events-auto" : "pointer-events-none"}`}
+      } ${isSeats ? "seat-sky-fallback pointer-events-auto" : "pointer-events-none"}`}
       aria-hidden
     >
+      {!isSeats ? (
+        <div className="scene-backdrop" aria-hidden>
+          <div className="scene-backdrop__haze" />
+          <div className="scene-backdrop__rays" />
+          <div className="scene-backdrop__grain" />
+        </div>
+      ) : null}
+
       <Canvas
         dpr={[1, 1.75]}
         shadows={false}
@@ -66,9 +76,11 @@ export function SceneRoot() {
       >
         <Suspense fallback={null}>
           <Lighting />
+          {isSeats ? <SkyDome /> : null}
           {aircraft === "Airbus A350-900" ? <A350 /> : <Aircraft />}
           {aircraft === "Airbus A350-900" ? <A350Cabin /> : <Cabin />}
           <Seats aircraft={aircraft} />
+          <CabinSunbeams aircraft={aircraft} />
           <CabinLabels visible={isSeats && phase === "overview"} aircraft={aircraft} />
           <CameraDirector />
           <Effects />

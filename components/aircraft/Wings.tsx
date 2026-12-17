@@ -12,6 +12,7 @@ import {
   type LoftStation,
 } from "./geometry";
 import { PAINT_FAIRING, PAINT_SOLID } from "./materials";
+import { getWingDetailMap, getWingMap } from "./textures";
 
 const DEG = Math.PI / 180;
 const DIHEDRAL = 6 * DEG;
@@ -146,19 +147,21 @@ function buildWingBodyFairing(): THREE.BufferGeometry {
 }
 
 function buildFlapTrack(): THREE.BufferGeometry {
+  /* Deep canoe fairing: fuller mid-section and longer tapered tail. */
   return buildShellGeometry(
     stationsFromPoints([
-      { z: -0.85, r: 0.02, y: 0 },
-      { z: -0.7, r: 0.085, y: 0 },
-      { z: -0.35, r: 0.15, y: 0 },
-      { z: 0.05, r: 0.17, y: 0 },
-      { z: 0.4, r: 0.135, y: 0 },
-      { z: 0.65, r: 0.065, y: 0 },
-      { z: 0.8, r: 0.02, y: 0 },
+      { z: -1.0, r: 0.015, y: 0 },
+      { z: -0.84, r: 0.07, y: 0 },
+      { z: -0.48, r: 0.14, y: 0 },
+      { z: -0.06, r: 0.19, y: 0 },
+      { z: 0.34, r: 0.17, y: 0 },
+      { z: 0.66, r: 0.115, y: 0 },
+      { z: 0.86, r: 0.055, y: 0 },
+      { z: 0.98, r: 0.015, y: 0 },
     ]),
     -Math.PI,
     Math.PI,
-    10,
+    14,
     { capStart: true, capEnd: true },
   );
 }
@@ -173,10 +176,21 @@ export function Wings(): JSX.Element {
   const port = useMemo(() => mirrorGeometryX(starboard), [starboard]);
   const fairing = useMemo(() => buildWingBodyFairing(), []);
   const flapTrack = useMemo(() => buildFlapTrack(), []);
+  const wingMap = useMemo(() => getWingMap(), []);
+  const wingDetail = useMemo(() => getWingDetailMap(), []);
 
   const skinMaterial = useMemo(
-    () => new THREE.MeshPhysicalMaterial(PAINT_SOLID),
-    [],
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        ...PAINT_SOLID,
+        color: "#ffffff",
+        roughness: 1,
+        metalness: 1,
+        map: wingMap,
+        roughnessMap: wingDetail,
+        metalnessMap: wingDetail,
+      }),
+    [wingMap, wingDetail],
   );
   const fairingMaterial = useMemo(
     () => new THREE.MeshPhysicalMaterial(PAINT_FAIRING),
@@ -227,14 +241,14 @@ export function Wings(): JSX.Element {
             geometry={flapTrack}
             material={fairingMaterial}
             position={[track.x, track.y, track.z]}
-            scale={[0.82, 1.15, 1]}
+            scale={[0.62, 1.22, 0.86]}
             name="flap-track-fairing"
           />
           <mesh
             geometry={flapTrack}
             material={fairingMaterial}
             position={[-track.x, track.y, track.z]}
-            scale={[0.82, 1.15, 1]}
+            scale={[0.62, 1.22, 0.86]}
             name="flap-track-fairing"
           />
         </group>

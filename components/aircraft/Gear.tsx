@@ -12,19 +12,24 @@ interface WheelProps {
   width: number;
   tire: THREE.Material;
   hub: THREE.Material;
+  brake: THREE.Material;
 }
 
-function Wheel({ position, radius, width, tire, hub }: WheelProps): JSX.Element {
+function Wheel({ position, radius, width, tire, hub, brake }: WheelProps): JSX.Element {
   return (
     <group position={position}>
       <mesh rotation={[0, 0, Math.PI / 2]} material={tire}>
         <cylinderGeometry args={[radius, radius, width, 24]} />
       </mesh>
-      <mesh rotation={[0, 0, Math.PI / 2]} material={hub}>
-        <cylinderGeometry args={[radius * 0.56, radius * 0.56, width * 1.06, 20]} />
+      {/* Brake / wheel rim ring between the tyre and the polished hub */}
+      <mesh rotation={[0, 0, Math.PI / 2]} material={brake}>
+        <cylinderGeometry args={[radius * 0.64, radius * 0.64, width * 1.03, 20]} />
       </mesh>
       <mesh rotation={[0, 0, Math.PI / 2]} material={hub}>
-        <cylinderGeometry args={[radius * 0.22, radius * 0.22, width * 1.12, 12]} />
+        <cylinderGeometry args={[radius * 0.5, radius * 0.5, width * 1.08, 20]} />
+      </mesh>
+      <mesh rotation={[0, 0, Math.PI / 2]} material={hub}>
+        <cylinderGeometry args={[radius * 0.2, radius * 0.2, width * 1.14, 12]} />
       </mesh>
     </group>
   );
@@ -34,22 +39,45 @@ export function Gear(): JSX.Element {
   const tireMaterial = useMemo(() => new THREE.MeshStandardMaterial(TIRE), []);
   const hubMaterial = useMemo(() => new THREE.MeshPhysicalMaterial(HUB), []);
   const strutMaterial = useMemo(() => new THREE.MeshPhysicalMaterial(CHROME), []);
+  const steelMaterial = useMemo(
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        color: "#4D5862",
+        roughness: 0.34,
+        metalness: 0.84,
+        clearcoat: 0.2,
+        clearcoatRoughness: 0.22,
+        envMapIntensity: 0.9,
+      }),
+    [],
+  );
+  const brakeMaterial = useMemo(
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        color: "#2B3238",
+        roughness: 0.48,
+        metalness: 0.72,
+        envMapIntensity: 0.75,
+      }),
+    [],
+  );
   const doorMaterial = useMemo(
     () =>
       new THREE.MeshPhysicalMaterial({
         color: LIVERY.ivoryWarm,
         roughness: 0.46,
-        metalness: 0.05,
-        clearcoat: 0.7,
-        clearcoatRoughness: 0.14,
+        metalness: 0.06,
+        clearcoat: 0.62,
+        clearcoatRoughness: 0.18,
+        envMapIntensity: 0.78,
       }),
     [],
   );
   const wellMaterial = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: "#2A3036",
-        roughness: 0.8,
+        color: "#20262C",
+        roughness: 0.84,
         metalness: 0.3,
       }),
     [],
@@ -64,6 +92,11 @@ export function Gear(): JSX.Element {
           <cylinderGeometry args={[0.16, 0.13, 0.5, 14]} />
         </mesh>
 
+        {/* Upper oleo sleeve */}
+        <mesh position={[x, -0.98, 1.0]} material={steelMaterial}>
+          <cylinderGeometry args={[0.13, 0.118, 0.62, 14]} />
+        </mesh>
+
         {/* Main oleo */}
         <mesh position={[x, -1.25, 1.0]} material={strutMaterial}>
           <cylinderGeometry args={[0.105, 0.085, 1.55, 14]} />
@@ -73,13 +106,13 @@ export function Gear(): JSX.Element {
         <mesh
           position={[x - 0.13 * side, -1.35, 0.94]}
           rotation={[0, 0, 0.28 * side]}
-          material={strutMaterial}
+          material={steelMaterial}
         >
           <cylinderGeometry args={[0.035, 0.035, 0.65, 8]} />
         </mesh>
 
         {/* Axle beam */}
-        <mesh position={[x, -2.08, 1.0]} rotation={[0, 0, Math.PI / 2]} material={strutMaterial}>
+        <mesh position={[x, -2.08, 1.0]} rotation={[0, 0, Math.PI / 2]} material={steelMaterial}>
           <cylinderGeometry args={[0.07, 0.07, 0.82, 12]} />
         </mesh>
 
@@ -89,6 +122,7 @@ export function Gear(): JSX.Element {
           width={0.3}
           tire={tireMaterial}
           hub={hubMaterial}
+          brake={brakeMaterial}
         />
         <Wheel
           position={[x + 0.24, -2.23, 1.0]}
@@ -96,6 +130,7 @@ export function Gear(): JSX.Element {
           width={0.3}
           tire={tireMaterial}
           hub={hubMaterial}
+          brake={brakeMaterial}
         />
 
         {/* Wheel-well interior panel */}
@@ -121,18 +156,23 @@ export function Gear(): JSX.Element {
       {mainGear(-1)}
 
       <group name="nose-gear">
+        {/* Upper nose-gear sleeve */}
+        <mesh position={[0, -1.02, -13.35]} material={steelMaterial}>
+          <cylinderGeometry args={[0.095, 0.085, 0.66, 12]} />
+        </mesh>
+
         <mesh position={[0, -1.35, -13.35]} material={strutMaterial}>
           <cylinderGeometry args={[0.075, 0.065, 1.3, 12]} />
         </mesh>
 
-        <mesh position={[0, -2.25, -13.35]} rotation={[0, 0, Math.PI / 2]} material={strutMaterial}>
+        <mesh position={[0, -2.25, -13.35]} rotation={[0, 0, Math.PI / 2]} material={steelMaterial}>
           <cylinderGeometry args={[0.055, 0.055, 0.5, 10]} />
         </mesh>
 
         <mesh
           position={[0.09, -1.45, -13.5]}
           rotation={[0.3, 0, 0.06]}
-          material={strutMaterial}
+          material={steelMaterial}
         >
           <cylinderGeometry args={[0.03, 0.03, 0.7, 8]} />
         </mesh>
@@ -143,6 +183,7 @@ export function Gear(): JSX.Element {
           width={0.19}
           tire={tireMaterial}
           hub={hubMaterial}
+          brake={brakeMaterial}
         />
         <Wheel
           position={[0.19, -2.38, -13.35]}
@@ -150,6 +191,7 @@ export function Gear(): JSX.Element {
           width={0.19}
           tire={tireMaterial}
           hub={hubMaterial}
+          brake={brakeMaterial}
         />
 
         {/* Nose gear bay doors */}

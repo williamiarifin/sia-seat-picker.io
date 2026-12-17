@@ -71,6 +71,10 @@ export function A350Fuselage(): JSX.Element {
 
   const cockpitPanes = useMemo(
     () => [
+      /* Centre windshield panes */
+      buildA350SurfacePatch(-30.45, -29.42, 2 * DEG, 26 * DEG),
+      buildA350SurfacePatch(-30.45, -29.42, -26 * DEG, -2 * DEG),
+      /* Forward and aft side windows */
       buildA350SurfacePatch(-30.45, -29.42, 28 * DEG, 44 * DEG),
       buildA350SurfacePatch(-29.38, -28.35, 47 * DEG, 64 * DEG),
       buildA350SurfacePatch(-30.45, -29.42, -44 * DEG, -28 * DEG),

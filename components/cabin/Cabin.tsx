@@ -8,6 +8,7 @@ import { useFrame } from "@react-three/fiber";
 import { palette } from "@/lib/theme";
 import { sceneState } from "@/components/scene/sceneState";
 import { buildCabin } from "./cabinGeometry";
+import { createWindowSkyTexture } from "./windowSky";
 
 const Z_FRONT = -16.2;
 const Z_REAR = 13.0;
@@ -69,6 +70,7 @@ function createCarpetTexture(): THREE.CanvasTexture | null {
 export function Cabin(): JSX.Element {
   const geometry = useMemo(buildCabin, []);
   const carpet = useMemo(createCarpetTexture, []);
+  const sky = useMemo(() => createWindowSkyTexture(737), []);
 
   useEffect(
     () => () => {
@@ -82,6 +84,13 @@ export function Cabin(): JSX.Element {
       carpet?.dispose();
     },
     [carpet],
+  );
+
+  useEffect(
+    () => () => {
+      sky?.dispose();
+    },
+    [sky],
   );
 
   const roofRef = useRef<THREE.Group>(null);
@@ -153,7 +162,8 @@ export function Cabin(): JSX.Element {
 
       <mesh geometry={geometry.glows} dispose={null}>
         <meshBasicMaterial
-          color="#dcefff"
+          map={sky ?? undefined}
+          color={sky ? "#ffffff" : "#dcefff"}
           toneMapped={false}
           side={THREE.DoubleSide}
         />

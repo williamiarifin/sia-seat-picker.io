@@ -7,7 +7,12 @@ import * as THREE from "three";
 import { buildLoftGeometry, mirrorGeometryX, type LoftStation } from "./geometry";
 import { buildA350DorsalGeometry } from "./A350Geometry";
 import { A350_DARK_METAL, A350_NAVY, A350_SKIN } from "./A350Materials";
-import { getA350FinMap, getA350RoughnessMap, getA350WingMap } from "./A350Textures";
+import {
+  getA350FinMap,
+  getA350RoughnessMap,
+  getA350StabilizerDetailMap,
+  getA350StabilizerMap,
+} from "./A350Textures";
 
 const FIN: LoftStation[] = [
   { x: 0, y: 1.35, leZ: 22.8, chord: 8.5, thickness: 0.11 },
@@ -31,8 +36,9 @@ const STABILISER: LoftStation[] = [
 
 export function A350Tail(): JSX.Element {
   const finMap = useMemo(() => getA350FinMap(), []);
-  const wingMap = useMemo(() => getA350WingMap(), []);
   const roughnessMap = useMemo(() => getA350RoughnessMap(), []);
+  const stabiliserMap = useMemo(() => getA350StabilizerMap(), []);
+  const stabiliserDetail = useMemo(() => getA350StabilizerDetailMap(), []);
   const fin = useMemo(() => {
     const v = FIN.map((station) => (station.y - FIN[0].y) / (FIN[FIN.length - 1].y - FIN[0].y));
     return buildLoftGeometry(FIN, { capEnd: true, samples: 14, v });
@@ -54,8 +60,9 @@ export function A350Tail(): JSX.Element {
         color: "#ffffff",
         map: finMap,
         roughnessMap,
-        clearcoat: 0.9,
+        clearcoat: 0.92,
         clearcoatRoughness: 0.1,
+        envMapIntensity: 1,
       }),
     [finMap, roughnessMap],
   );
@@ -64,10 +71,13 @@ export function A350Tail(): JSX.Element {
       new THREE.MeshPhysicalMaterial({
         ...A350_SKIN,
         color: "#ffffff",
-        map: wingMap,
-        roughnessMap,
+        roughness: 1,
+        metalness: 1,
+        map: stabiliserMap,
+        roughnessMap: stabiliserDetail,
+        metalnessMap: stabiliserDetail,
       }),
-    [wingMap, roughnessMap],
+    [stabiliserMap, stabiliserDetail],
   );
   const dorsalMaterial = useMemo(() => new THREE.MeshPhysicalMaterial(A350_NAVY), []);
   const apuMaterial = useMemo(() => new THREE.MeshPhysicalMaterial(A350_DARK_METAL), []);

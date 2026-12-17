@@ -2,98 +2,104 @@
 
 import * as THREE from "three";
 
-/** Shared palette for the exterior. */
+/** Shared palette for the exterior. Tuned for the ACES studio rig. */
 export const LIVERY = {
-  ivory: "#F4F1E8",
-  ivoryWarm: "#F8F5ED",
-  belly: "#CDD2D4",
+  ivory: "#E6E1D6",
+  ivoryWarm: "#EEE9DE",
+  belly: "#B4C0C9",
   navy: "#0A1B33",
   navyLight: "#16304F",
-  gold: "#D9B15C",
+  gold: "#D4AA52",
   goldBright: "#F2D493",
-  glass: "#0D1A24",
+  glass: "#0B151E",
   chrome: "#D3DBE1",
-  darkMetal: "#1C2228",
-  tire: "#141518",
-  hub: "#98A1A8",
-  fairing: "#DDE0DF",
+  darkMetal: "#1A2127",
+  tire: "#121316",
+  hub: "#A2ABB2",
+  fairing: "#BFC7CB",
 } as const;
 
-/** Painted shell: the livery map carries the colour, so base colour is white. */
+/**
+ * Painted fuselage shell: the livery map carries the colour. Roughness is 1 so
+ * the roughness map supplies the full 0.4–0.7 range, and a thin clearcoat adds
+ * a soft painted-aluminium sheen without blowing out under the key light.
+ */
 export const PAINT: THREE.MeshPhysicalMaterialParameters = {
   color: "#ffffff",
   roughness: 1,
-  metalness: 0.04,
-  clearcoat: 0.55,
-  clearcoatRoughness: 0.22,
-  envMapIntensity: 0.9,
-  side: THREE.FrontSide,
-};
-
-/** Solid painted parts (wing skins, pylons, fairings). */
-export const PAINT_SOLID: THREE.MeshPhysicalMaterialParameters = {
-  color: "#D9DAE0",
-  roughness: 0.62,
   metalness: 0.06,
-  clearcoat: 0.18,
-  clearcoatRoughness: 0.45,
-  envMapIntensity: 0.6,
+  clearcoat: 0.6,
+  clearcoatRoughness: 0.16,
+  envMapIntensity: 0.82,
   side: THREE.FrontSide,
 };
 
+/** Solid painted parts (pylons, untextured panels). */
+export const PAINT_SOLID: THREE.MeshPhysicalMaterialParameters = {
+  color: "#CBD2D8",
+  roughness: 0.52,
+  metalness: 0.08,
+  clearcoat: 0.34,
+  clearcoatRoughness: 0.3,
+  envMapIntensity: 0.68,
+  side: THREE.FrontSide,
+};
+
+/** Under-wing fairings and flap-track canoes: duller, slightly darker. */
 export const PAINT_FAIRING: THREE.MeshPhysicalMaterialParameters = {
-  color: "#D0D2D4",
-  roughness: 0.7,
-  metalness: 0.04,
-  clearcoat: 0.1,
-  clearcoatRoughness: 0.5,
-  envMapIntensity: 0.5,
+  color: LIVERY.fairing,
+  roughness: 0.58,
+  metalness: 0.08,
+  clearcoat: 0.24,
+  clearcoatRoughness: 0.36,
+  envMapIntensity: 0.68,
   side: THREE.FrontSide,
 };
 
 export const CHROME: THREE.MeshPhysicalMaterialParameters = {
   color: LIVERY.chrome,
-  roughness: 0.16,
+  roughness: 0.14,
   metalness: 1,
-  clearcoat: 0.4,
+  clearcoat: 0.35,
   clearcoatRoughness: 0.08,
-  envMapIntensity: 1.15,
+  envMapIntensity: 1.2,
 };
 
 export const DARK_METAL: THREE.MeshPhysicalMaterialParameters = {
   color: LIVERY.darkMetal,
-  roughness: 0.42,
-  metalness: 0.72,
+  roughness: 0.4,
+  metalness: 0.74,
   envMapIntensity: 0.85,
 };
 
 export const FAN_METAL: THREE.MeshPhysicalMaterialParameters = {
-  color: "#2A3238",
-  roughness: 0.4,
-  metalness: 0.7,
+  color: "#76838D",
+  roughness: 0.3,
+  metalness: 0.88,
   side: THREE.DoubleSide,
-  envMapIntensity: 0.8,
+  envMapIntensity: 0.9,
 };
 
 export const TIRE: THREE.MeshStandardMaterialParameters = {
   color: LIVERY.tire,
-  roughness: 0.92,
+  roughness: 0.95,
   metalness: 0.02,
 };
 
 export const HUB: THREE.MeshPhysicalMaterialParameters = {
   color: LIVERY.hub,
   roughness: 0.3,
-  metalness: 0.9,
-  clearcoat: 0.3,
+  metalness: 0.88,
+  clearcoat: 0.28,
   clearcoatRoughness: 0.2,
+  envMapIntensity: 1,
 };
 
 export const NAVY_PAINT: THREE.MeshPhysicalMaterialParameters = {
   color: LIVERY.navy,
-  roughness: 0.33,
-  metalness: 0.06,
-  clearcoat: 1,
-  clearcoatRoughness: 0.07,
+  roughness: 0.3,
+  metalness: 0.08,
+  clearcoat: 0.95,
+  clearcoatRoughness: 0.09,
   envMapIntensity: 1,
 };

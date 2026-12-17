@@ -249,6 +249,15 @@ lib/                     types, seat map, flights, store, camera poses, theme
 
 ## Design notes
 
+- The seat picker sits over a sunny-day cloudscape: a tileable procedural sky
+  plane below the aircraft, sun-burst window textures and additive volumetric
+  shafts with drifting dust motes inside both cabins.
+- Exterior paint is built from cached canvas PBR maps — panel seams, rivets,
+  slat/flap lines, bare-metal leading edges, exhaust soot and grime — so the
+  aircraft reads as a painted airliner rather than flat white geometry.
+- Seats are sculpted cushions/shells with woven-fabric, pebbled-leather and
+  nappa normal/roughness maps; First, Business and Economy each get their own
+  geometry while staying on three instanced meshes per cabin.
 - Studio lighting is built from `<Lightformer>` panels rather than an HDRI, so
   nothing is fetched from a CDN at runtime or build time.
 - Post-processing: N8AO, light bloom, vignette, SMAA. No depth of field.

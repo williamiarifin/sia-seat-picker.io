@@ -4,14 +4,17 @@ import { useMemo } from "react";
 import type { JSX } from "react";
 import * as THREE from "three";
 
-import { buildShellGeometry, stationsFromPoints } from "./geometry";
+import { buildShellGeometry, remapShellV, stationsFromPoints } from "./geometry";
 import {
   CHROME,
   DARK_METAL,
   FAN_METAL,
+  HUB,
   LIVERY,
+  NAVY_PAINT,
   PAINT_SOLID,
 } from "./materials";
+import { getFuselageRoughness, getNacelleMap } from "./textures";
 
 const ENGINE_X = 5.05;
 const ENGINE_Y = -1.55;
@@ -33,6 +36,9 @@ const NACELLE_PROFILE = [
   { z: -2.15, r: 0.46, y: 0 },
   { z: -1.95, r: 0.44, y: 0 },
 ];
+
+const NACELLE_INLET_Z = NACELLE_PROFILE[0].z;
+const NACELLE_EXHAUST_Z = NACELLE_PROFILE[NACELLE_PROFILE.length - 1].z;
 
 function buildPylonGeometry(): THREE.BufferGeometry {
   /* Points are (world z, y relative to the nacelle centreline). */
@@ -108,30 +114,83 @@ function buildFanGeometry(): THREE.BufferGeometry {
 }
 
 export function Engines(): JSX.Element {
-  const nacelle = useMemo(
-    () => buildShellGeometry(stationsFromPoints(NACELLE_PROFILE), -Math.PI, Math.PI, 40),
-    [],
-  );
+  const nacelle = useMemo(() => {
+    const geometry = buildShellGeometry(
+      stationsFromPoints(NACELLE_PROFILE),
+      -Math.PI,
+      Math.PI,
+      40,
+    );
+    remapShellV(geometry, NACELLE_INLET_Z, NACELLE_EXHAUST_Z);
+    return geometry;
+  }, []);
   const pylon = useMemo(() => buildPylonGeometry(), []);
   const fan = useMemo(() => buildFanGeometry(), []);
+  const nacelleMap = useMemo(() => getNacelleMap(), []);
+  const roughnessMap = useMemo(() => getFuselageRoughness(), []);
 
-  const nacelleMaterial = useMemo(() => new THREE.MeshPhysicalMaterial(PAINT_SOLID), []);
-  const pylonMaterial = useMemo(() => new THREE.MeshPhysicalMaterial(PAINT_SOLID), []);
+  const nacelleMaterial = useMemo(
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        ...PAINT_SOLID,
+        color: "#ffffff",
+        roughness: 1,
+        metalness: 0.06,
+        map: nacelleMap,
+        roughnessMap,
+      }),
+    [nacelleMap, roughnessMap],
+  );
+  const pylonMaterial = useMemo(
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        ...PAINT_SOLID,
+        color: "#B4BEC6",
+        roughness: 0.48,
+        metalness: 0.1,
+      }),
+    [],
+  );
   const lipMaterial = useMemo(() => new THREE.MeshPhysicalMaterial(CHROME), []);
   const darkMaterial = useMemo(
     () => new THREE.MeshPhysicalMaterial({ ...DARK_METAL, side: THREE.DoubleSide }),
     [],
   );
+  const fanFaceMaterial = useMemo(
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        color: "#080D12",
+        roughness: 0.86,
+        metalness: 0.2,
+        envMapIntensity: 0.5,
+        side: THREE.DoubleSide,
+      }),
+    [],
+  );
   const fanMaterial = useMemo(() => new THREE.MeshPhysicalMaterial(FAN_METAL), []);
+  const spinnerMaterial = useMemo(
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        ...HUB,
+        color: "#C4CCD2",
+        roughness: 0.22,
+      }),
+    [],
+  );
   const goldMaterial = useMemo(
     () =>
       new THREE.MeshPhysicalMaterial({
         color: LIVERY.gold,
-        metalness: 0.85,
+        metalness: 0.86,
         roughness: 0.24,
         clearcoat: 0.5,
-        clearcoatRoughness: 0.15,
+        clearcoatRoughness: 0.12,
+        envMapIntensity: 1.05,
       }),
+    [],
+  );
+  const navyMaterial = useMemo(
+    () => new THREE.MeshPhysicalMaterial(NAVY_PAINT),
     [],
   );
 
@@ -151,13 +210,16 @@ export function Engines(): JSX.Element {
         <torusGeometry args={[0.725, 0.05, 10, 48]} />
       </mesh>
 
+      <mesh position={[0, 0, -6.62]} material={navyMaterial} name="nacelle-navy-collar">
+        <torusGeometry args={[0.812, 0.02, 6, 48]} />
+      </mesh>
+
       <mesh
-        position={[0, 0, -6.55]}
-        rotation={[Math.PI / 2, 0, 0]}
+        position={[0, 0, -6.56]}
         material={goldMaterial}
         name="nacelle-gold-ring"
       >
-        <torusGeometry args={[0.815, 0.012, 6, 48]} />
+        <torusGeometry args={[0.82, 0.011, 6, 48]} />
       </mesh>
 
       <mesh
@@ -172,7 +234,7 @@ export function Engines(): JSX.Element {
       <mesh
         position={[0, 0, -6.24]}
         rotation={[0, Math.PI, 0]}
-        material={darkMaterial}
+        material={fanFaceMaterial}
         name="fan-face"
       >
         <circleGeometry args={[0.6, 40]} />
@@ -188,7 +250,7 @@ export function Engines(): JSX.Element {
       <mesh
         position={[0, 0, -6.42]}
         rotation={[-Math.PI / 2, 0, 0]}
-        material={darkMaterial}
+        material={spinnerMaterial}
         name="spinner"
       >
         <coneGeometry args={[0.19, 0.46, 24]} />
@@ -205,7 +267,7 @@ export function Engines(): JSX.Element {
 
       <mesh
         position={[0, 0, -1.96]}
-        material={darkMaterial}
+        material={fanFaceMaterial}
         name="exhaust-face"
       >
         <circleGeometry args={[0.435, 32]} />
@@ -213,7 +275,6 @@ export function Engines(): JSX.Element {
 
       <mesh
         position={[0, 0, -1.94]}
-        rotation={[Math.PI / 2, 0, 0]}
         material={darkMaterial}
         name="exhaust-ring"
       >
